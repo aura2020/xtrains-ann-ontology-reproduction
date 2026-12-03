@@ -1,0 +1,70 @@
+NNA ∃has.FreightWagon      test acc 0.9340 ± 0.0000  (0.1 min)
+NNA WarTrain               test acc 0.9900 ± 0.0000  (15.5 min)
+NNA EmptyTrain             test acc 0.9940 ± 0.0000  (45.4 min)
+NNA ∃has.ReinforcedCar     test acc 0.9970 ± 0.0000  (61.1 min)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+W0000 00:00:1796298691.428276 29684171 prefetch_dataset_op.cc:476] SEVERE STARVATION: Element UID 1796298426433520000 in buffer 'PrefetchDataset' sat unconsumed for 264.882 seconds!
+NNA PassengerTrain         test acc 0.7830 ± 0.0000  (4.5 min)
+NNA LongTrain              test acc 0.8650 ± 0.0000  (0.2 min)
+NNA FreightTrain           test acc 0.8750 ± 0.0000  (0.1 min)
+NNA ∃has.LongWagon         test acc 0.6910 ± 0.0000  (0.1 min)
+NNA RuralTrain             test acc 0.7190 ± 0.0000  (0.1 min)
+NNA MixedTrain             test acc 0.8020 ± 0.0000  (0.1 min)
+NNA ∃has.OpenRoofCar       test acc 0.5400 ± 0.0000  (0.1 min)
+NNB ∃has.FreightWagon      test acc 0.9630 ± 0.0000  (0.1 min)
+NNB WarTrain               test acc 0.7730 ± 0.0000  (0.1 min)
+NNB EmptyTrain             test acc 0.9730 ± 0.0000  (0.1 min)
+NNB ∃has.ReinforcedCar     test acc 0.6040 ± 0.0000  (0.1 min)
+NNB PassengerTrain         test acc 0.9200 ± 0.0000  (0.1 min)
+NNB LongTrain              test acc 0.9700 ± 0.0000  (0.1 min)
+NNB FreightTrain           test acc 0.9510 ± 0.0000  (0.1 min)
+NNB ∃has.LongWagon         test acc 0.7970 ± 0.0000  (0.1 min)
+NNB RuralTrain             test acc 0.7840 ± 0.0000  (0.1 min)
+NNB MixedTrain             test acc 0.8650 ± 0.0000  (0.1 min)
+NNB ∃has.OpenRoofCar       test acc 0.6160 ± 0.0000  (0.1 min)
+NNC ∃has.FreightWagon      test acc 0.9360 ± 0.0000  (0.1 min)
+NNC WarTrain               test acc 0.8330 ± 0.0000  (0.1 min)
+NNC EmptyTrain             test acc 0.9910 ± 0.0000  (0.2 min)
+NNC ∃has.ReinforcedCar     test acc 0.6300 ± 0.0000  (0.1 min)
+NNC PassengerTrain         test acc 0.8360 ± 0.0000  (0.1 min)
+NNC LongTrain              test acc 0.9670 ± 0.0000  (0.1 min)
+NNC FreightTrain           test acc 0.9090 ± 0.0000  (0.1 min)
+NNC ∃has.LongWagon         test acc 0.9860 ± 0.0000  (0.1 min)
+NNC RuralTrain             test acc 0.9840 ± 0.0000  (0.1 min)
+NNC MixedTrain             test acc 0.9470 ± 0.0000  (0.1 min)
+NNC ∃has.OpenRoofCar       test acc 0.5910 ± 0.0000  (0.1 min)
+network        concept  mean  std  count  relevant  order
+    NNA   FreightWagon 0.934  NaN      1      True      0
+    NNA       WarTrain 0.990  NaN      1      True      1
+    NNA     EmptyTrain 0.994  NaN      1      True      2
+    NNA  ReinforcedCar 0.997  NaN      1      True      3
+    NNA PassengerTrain 0.783  NaN      1     False      4
+    NNA      LongTrain 0.865  NaN      1     False      5
+    NNA   FreightTrain 0.875  NaN      1     False      6
+    NNA      LongWagon 0.691  NaN      1     False      7
+    NNA     RuralTrain 0.719  NaN      1     False      8
+    NNA     MixedTrain 0.802  NaN      1     False      9
+    NNA    OpenRoofCar 0.540  NaN      1     False     10
+    NNB   FreightWagon 0.963  NaN      1      True      0
+    NNB       WarTrain 0.773  NaN      1     False      1
+    NNB     EmptyTrain 0.973  NaN      1     False      2
+    NNB  ReinforcedCar 0.604  NaN      1     False      3
+    NNB PassengerTrain 0.920  NaN      1      True      4
+    NNB      LongTrain 0.970  NaN      1      True      5
+    NNB   FreightTrain 0.951  NaN      1      True      6
+    NNB      LongWagon 0.797  NaN      1      True      7
+    NNB     RuralTrain 0.784  NaN      1     False      8
+    NNB     MixedTrain 0.865  NaN      1     False      9
+    NNB    OpenRoofCar 0.616  NaN      1     False     10
+    NNC   FreightWagon 0.936  NaN      1      True      0
+    NNC       WarTrain 0.833  NaN      1     False      1
+    NNC     EmptyTrain 0.991  NaN      1     False      2
+    NNC  ReinforcedCar 0.630  NaN      1     False      3
+    NNC PassengerTrain 0.836  NaN      1     False      4
+    NNC      LongTrain 0.967  NaN      1     False      5
+    NNC   FreightTrain 0.909  NaN      1     False      6
+    NNC      LongWagon 0.986  NaN      1      True      7
+    NNC     RuralTrain 0.984  NaN      1      True      8
+    NNC     MixedTrain 0.947  NaN      1      True      9
+    NNC    OpenRoofCar 0.591  NaN      1     False     10
+stage 2 done

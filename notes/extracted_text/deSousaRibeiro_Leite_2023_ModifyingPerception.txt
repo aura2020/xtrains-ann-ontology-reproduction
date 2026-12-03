@@ -1,0 +1,895 @@
+On Modifying a Neural Network’s Perception
+Manuel de Sousa Ribeiro , Jo˜ao Leite
+NOVA LINCS, NOVA University Lisbon, Portugal
+mad.ribeiro@campus.fct.unl.pt, jleite@fct.unl.pt
+Abstract
+Artiﬁcial neural networks have proven to be ex-
+tremely useful models that have allowed for mul-
+tiple recent breakthroughs in the ﬁeld of Artiﬁcial
+Intelligence and many others. However, they are
+typically regarded as black boxes, given how dif-
+ﬁcult it is for humans to interpret how these mod-
+els reach their results. In this work, we propose a
+method which allows one to modify what an arti-
+ﬁcial neural network is perceiving regarding spe-
+ciﬁc human-deﬁned concepts, enabling the gener-
+ation of hypothetical scenarios that could help un-
+derstand and even debug the neural network model.
+Through empirical evaluation, in a synthetic dataset
+and in the ImageNet dataset, we test the proposed
+method on different models, assessing whether the
+performed manipulations are well interpreted by
+the models, and analyzing how they react to them.
+1 Introduction
+In this paper, we investigate how to modify a neural network’s
+perception regarding speciﬁc human-deﬁned concepts not di-
+rectly encoded in its input, with the goal of being able to
+better understand how such concepts affect a models’ pre-
+dictions. Our results suggest that this is possible to do with
+few labeled data, and without need to change or retrain the
+existing neural network model.
+In the last few decades, artiﬁcial neural networks have en-
+abled major advances in multiple ﬁelds, from text, image,
+video and speech processing [Khan et al., 2020], to medicine
+[Shahid et al., 2019], economics and ﬁnance [Ghoddusi et
+al., 2019], and many others. Numerous successful neural
+network-based applications have recently been implemented
+[Abiodun et al., 2018], rendering these models ubiquitous.
+Despite their popularity, neural networks lack interpretabil-
+ity, as they supply no direct human-interpretable indication
+of why a given result was provided [Hitzler et al., 2020].
+This led to the development of multiple methods focused
+on solving this shortcoming (cf. Section 6). Most popular
+methods typically focus on pointing out which inputs con-
+tributed most for the output, or on substituting the model for
+one that is inherently interpretable [Kim et al., 2018]. How-
+ever, such methods leave to the users the burden of under-
+standing why the provided explanation justiﬁes the output,
+e.g, users must interpret why a particular set of features, e.g.,
+pixels in an image, and their values, leads to the output. Var-
+ious user studies [Adebayo et al., 2020; Chu et al., 2020;
+Shen and Huang, 2020] show that the explanations given by
+these methods are often disregarded or unhelpful to end users.
+One reason is that humans do not typically reason with fea-
+tures at a very low level, such as individual pixels in an image
+– they typically reason with higher-level human deﬁned con-
+cepts. For example, a useful explanation from the standpoint
+of a human as to why a network classiﬁed a particular picture
+of a train as being one of a passenger train will probably refer
+to the fact that the wagons had windows rather than pointing
+out speciﬁc pixels in the image.
+Additionally, when humans attempt to determine the
+causes for some non-trivial phenomena, they often resort
+to counterfactual reasoning [Miller, 2019], trying to under-
+stand how different scenarios would lead to different out-
+comes. This approach seems also helpful for interpreting ar-
+tiﬁcial neural networks, as it emphasizes the causes – what is
+changed – and the effects – what mutates as a result of the
+changes. For example, to better interpret how a neural net-
+works is classifying a particular picture of a train, the user
+could ask what would have been the output had the picture
+contained a passenger wagon. We would like to be able to
+generate such counterfactual scenarios based on how different
+human-deﬁned concepts impact a model’s predictions. The
+use of human-deﬁned concepts – the concept of passenger
+wagon in the previous example – is important as it provides
+semantics with which to describe the counterfactuals, while
+ensuring that these concepts are meaningful and understand-
+able for the users of a particular model.
+There has been work on developing methods to gener-
+ate counterfactuals for artiﬁcial neural networks [Guidotti,
+2022], with some even allowing for generating counterfac-
+tual samples with respect to particular attributes [Yang et
+al., 2021]. However, to our knowledge, they focus on how
+particular changes to the input samples might affect a mod-
+els’ output, neglecting what the model is actually perceiving
+from those samples. Furthermore, current methods to pro-
+duce counterfactuals are typically complex to implement, of-
+ten requiring the training of an additional model to produce
+the counterfactuals [Stepin et al., 2021], and the use of spe-
+ciﬁc neural network architectures, e.g., invertible neural net-
+arXiv:2303.02655v1  [cs.AI]  5 Mar 2023
+works [Hvilshøj et al., 2021].
+In this work, we address the issue of counterfactual gen-
+eration at a different level of abstraction, focusing on what
+a model is perceiving from a given input regarding speciﬁc
+human-deﬁned concepts, and how that affects the model’s
+output. The idea would be to “convince” the model that it
+is perceiving a particular concept – for example a passenger
+wagon – without producing a speciﬁc image containing one,
+and checking its effect on the model’s output. By abstracting
+away from generating particular counterfactual samples and
+instead focusing on generating counterfactuals with regards
+to what a model is perceiving about human-deﬁned concepts,
+we allow for a better understanding of how what is encoded in
+a neural network impacts a models’ predictions in a human-
+understandable manner. By manipulating what a model per-
+ceives regarding speciﬁc concepts of interest, we allow users
+to explore how the output of a neural network depends on
+what it is perceiving regarding such concepts.
+In order for it to be possible to generate counterfactuals
+based on what a model is perceiving instead of what the
+model is fed, we need to be able to understand what a neu-
+ral network model is perceiving and be able to manipulate
+what the model is perceiving with respect to a speciﬁc con-
+cept. We ﬁnd inspiration in the research conducted in the
+ﬁeld of neuroscience, where highly selective neurons that
+seemed to represent the meaning of a speciﬁc stimulus can be
+identiﬁed [Reddy and Thorpe, 2014]. These neurons, known
+as concept cells, seemed to “provide a sparse, explicit and
+invariant representation of concepts” [Quiroga et al., 2005;
+Quiroga, 2012]. The discovery of these cells contributed for
+a better understanding of how the brain – a complex and sub-
+symbolic system – works and how it relates different concepts
+[Gastaldi et al., 2022]. Additionally, through the technique of
+optogenetics, it is possible to manipulate the activity of spe-
+ciﬁc neurons and learn their purpose [Okuyama, 2018].
+Analogously, being able to assign meaning to speciﬁc neu-
+rons in a neural network could provide us with a better un-
+derstanding of what information is encoded in a given model,
+and how it might be associating different concepts. Moreover,
+given that typically one has access to a neural networks’ inter-
+nals, we could manipulate the outputs of the neurons to which
+meaning has been assigned, and examine how such changes
+affect the model under different circumstances, thus generat-
+ing counterfactual scenarios.
+Based on the existing evidence that neurons with similar
+properties to concept cells seem to emerge in artiﬁcial neural
+networks [Goh et al., 2021], we hypothesize that by identi-
+fying which neurons in a neural network act as concept cells
+to speciﬁc human-deﬁned concepts and by manipulating the
+activations of such neurons, we should be able to modify a
+neural network’s perception regarding those concepts.
+In this paper, we propose and test a method to gener-
+ate counterfactuals scenarios for artiﬁcial neural networks
+by modifying what they are perceiving regarding speciﬁc
+human-deﬁned concepts. In Section 2, we present the pro-
+posed method, with Section 2.1 discussing how to pinpoint
+which neurons identify a particular concept in a neural net-
+work, and Sections 2.2 to 2.4 addressing different aspects of
+the proposed method and providing experimental evidence to
+support our claims. Sections 3 and 4 illustrate possible ap-
+plications of the proposed method. In Section 5, we apply
+and test the method in the setting of the ImageNet dataset. In
+Section 6, we discuss related work, concluding in Section 7.
+2 A Method to Manipulate a Neural
+Network’s Perception
+In order to generate counterfactuals regarding what a neural
+network model is perceiving about human-deﬁned concepts,
+we propose a method composed by three main steps. For each
+concept of interest:
+a) Estimate how sensitive each neuron is to that concept,
+i.e., how well its activations separate samples where that
+concept is present from those where it is absent;
+b) Based on the neurons’ sensitivity values, select which
+neurons are considered as “concept cell-like”, which we
+will refer to as concept neurons;
+c) For each concept neuron, compute two activation values,
+representing, respectively, the output of that neuron for
+samples where that concept is present and absent.
+Consider a neural network model M : I → O, which is the
+model being analyzed, where I is the input data space and O
+denotes the model output space. For each considered human-
+deﬁned concept C, we assume a set of positive PC ⊆ I and
+negative NC ⊆ I samples where the concept is, respectively,
+present/absent. Let aM i : I → R represent the output of the
+ith neuron of neural network model M according to some
+arbitrary ordering of the neurons.
+The ﬁrst step of our method consists in estimating how sen-
+sitive each neuron is to each considered concept, i.e., how
+well the activations of each neuron separate samples where a
+concept is present from those where it is not. We denote by
+rM i : 2I × 2I → [0, 1] the function which, for a given neuron
+i of a model M, takes a set PC and NC and provides a value
+representing how sensitive i is to concept C. In Section 2.1,
+we consider different implementations of this function.
+The second step is to select, for each concept of interest C,
+which neurons of M are to be considered as concept neurons
+for C. Let sC : R →{0, 1} be a threshold function indicating,
+for a given concept C and sensitivity value, whether that value
+is high enough to be considered as a concept cell. Then, for
+each concept of interest C, we determine the set of selected
+neurons as SC = {i : sC(rM i (PC, NC)) = 1, i ∈ [1, k]},
+where k is the number of neurons in M. In all experiments,
+we set the threshold value by gradually decreasing it, while
+testing the model performance in a 100 sample validation set
+for each concept. Once more than 3 neurons have been added,
+by decreasing the threshold, and no performance improve-
+ment is seen in the validation set, we set the threshold to the
+best found value.
+Lastly, for each neuron selected as a concept neuron for
+some concept C, we compute two activation values repre-
+senting, respectively, when that concept is present and ab-
+sent. We consider a function cM i : 2I → R, which computes
+an activation value for the ith neuron of M, and use it com-
+pute an activation value representing the presence of concept
+C, cM i (PC), and one representing its absence, cM i (NC). In
+TypeA ≡ WarTrain ⊔ EmptyTrain ∃has.FreightWagon ⊓∃has.PassengerCar ⊓∃has.EmptyWagon ⊑ MixedTrain
+TypeB ≡ PassengerTrain ⊔ LongFreightTrain ∃has.(PassengerCar ⊓ LongWagon) ⊔ (≥ 2 has.PassengerCar) ⊑ PassengerTrain
+TypeC ≡ RuralTrain ⊔ MixedTrain ∃has.ReinforcedCar ⊓∃has.PassengerCar ⊑ WarTrain
+LongFreightTrain ≡ LongTrain ⊓ FreightTrain (≥ 2 has.LongWagon) ⊔ (≥ 3 has.Wagon) ⊑ LongTrain
+EmptyTrain ≡∀has.(EmptyWagon ⊔ Locomotive) ⊓∃has.EmptyWagon (≥ 2 has.FreightWagon) ⊑ FreightTrain
+Figure 1: Subset of the XTRAINS dataset ontology’s axioms, describing how the trains’ representations are classiﬁed.
+Figure 2: Sample images of the XTRAINS dataset.
+Section 2.2, we discuss different implementations of cM i and
+compare how they impact the method’s results.
+Subsequently, when some input x ∈ I is fed to neural net-
+work M, to generate a counterfactual scenario where concept
+C is present or absent, we only need to replace the activa-
+tion value aM i (x) of each neuron i in SC with cM i (PC) or
+cM i (NC), respectively. We refer to this step, as injecting a
+concept into a neural network model.
+To test our method, we consider the Explainable Abstract
+Trains Dataset (XTRAINS) [de Sousa Ribeiro et al., 2020], a
+synthetic dataset composed of representations of trains, such
+as those shown in Figure 2. This dataset contains labels re-
+garding various visual concepts and a logic-based ontology
+describing how each of these concepts is related. Figure 1
+shows a subset of the dataset’s accompanying ontology il-
+lustrating how different concepts are related to each other.
+This ontology speciﬁes, for example, that TypeA is either
+WarTrain or EmptyTrain, and that WarTrain encompasses
+those having a ReinforcedCar and a PassengerCar. These
+concepts have a visual representation, e.g, a ReinforcedCar
+is shown as a car having two lines on each wall, such as the
+ﬁrst two cars of the leftmost image in Figure 2.
+In the experiments described below, we adopt a neural net-
+work developed in [Ferreira et al., 2022], trained to identify
+trains of TypeA – referred to as MA. This neural network was
+trained to achieve an accuracy of about 99% in a balanced test
+set of 10 000 images. We also consider the deﬁnition of rele-
+vancy given in [de Sousa Ribeiro and Leite, 2021] to establish
+which concepts are related to the task of a given neural net-
+work (w.r.t. the dataset’s accompanying ontology).
+2.1 Identifying Concept Cell-like Neurons
+In order to be able to modify a neural network’s perception re-
+garding speciﬁc human-deﬁned concepts, it is ﬁrst necessary
+to determine which neurons in a model are identifying these
+concepts. Based on the evidence that neural networks seem
+to have information encoded in their internals regarding con-
+cepts which are related with their tasks [de Sousa Ribeiro and
+Leite, 2021], and that neurons with “concept cell-like” prop-
+erties seems to emerge in artiﬁcial neural networks [Goh et
+al., 2021], we hypothesize that neural networks have neurons
+which act as concept cells for concepts related with the tasks
+they perform. In this section, we investigate how to determine
+−2 0 2 4
+Activation
+0.0
+0.5
+1.0
+Density
+Concept ¬Concept
+−2 0 2 4
+Figure 3: Probability density function of two neurons for samples
+where a given concept is present/absent.
+such neurons in a neural network model.
+We consider a neuron to be “concept-cell like” for some
+concept C if it is possible to separate samples where C is
+present from those where it is absent based on its activations.
+Figure 3, illustrates the estimated probability density func-
+tion of two neurons for some PC and NC sets. The neuron
+on the left side seems to act as a concept cell for C, showing
+well separated distributions for both sample sets. On the other
+hand, the neuron on the right side does not act as a concept
+cell for this concept, given that its activations do not distin-
+guish between both sets of samples.
+While there are methods, such as TCAV [Kim et al., 2018]
+and Mapping Networks [de Sousa Ribeiro and Leite, 2021],
+which allow for an understanding of whether a given model
+is sensitive to a certain concept, here we are interested in un-
+derstanding whether individual neurons are sensitive to that
+concept. Our goal is not to check whether the model is sen-
+sitive to a concept, for which only some neurons might be
+sufﬁcient, but rather to ﬁnd all neurons that are sensitive to
+that concept, so that we can manipulate them.
+We consider three different implementations of rM i to eval-
+uate the adequacy of a neuron i of M as concept cell for C:
+• Spearman rank-order correlation between a neuron’s ac-
+tivations and the dataset’s labels, computed as |1 −
+6 ∑ d2 j
+n(n2 −1) |, where dj = aM i (PCj ) − aM i (NCj ) and n =
+|PC|, assumes |PC| = |NC|;
+• Accuracy of a linear binary classiﬁer (b) predicting the
+dataset’s labels from a neuron’s activations, computed as
+|{x:x∈NC ∩b(aM i (x))=0)}|+|{x:x∈PC ∩b(aM i (x))=1)}|
+|NC |+|PC | ;
+• Probability density function intersection of a neu-
+ron’s activations for PC and NC, computed as 1 −∫
+min(f PC i (x), f NC i (x)) dx where f PC i is the estimated
+probability density function of the activation value of
+neuron i for the positive samples in PC and f NC i for the
+negative samples, assumes the samples to be indepen-
+dent and identically distributed.
+To test our hypothesis that neural networks should typically
+Spearman Accuracy Intersection
+EmptyTrain 13 20 16
+∃has.PassengerCar 15 19 18
+∃has.ReinforcedCar 18 22 21
+WarTrain 13 15 9
+Figure 4: Amount of concept neurons in MA for each concept.
+have concept neurons for concepts which are relevant for
+their tasks, we compute the three described metrics for four
+random relevant concepts: EmptyTrain, ∃has.PassengerCar,
+∃has.ReinforcedCar, and WarTrain; and for four non-
+relevant concepts: ∃has.LongWagon, ∃has.OpenRoofCar,
+LongFreightTrain, and MixedTrain. According to our hy-
+pothesis, we would expect that for relevant concepts we
+should be able to ﬁnd neurons with high values in the de-
+scribed metrics, while for non-relevant concepts we should
+be unable to do so. For each considered metric, we deﬁne a
+threshold value above which a neuron is considered as a con-
+cept neuron for this particular experiment: 0.85 for Spearman
+rank-order correlation, 0.95 for the linear classiﬁer’s accu-
+racy, and 0.9 for the probability density function intersection.
+Figure 4 shows the amount of identiﬁed concept neurons
+according to each metric for all relevant concepts. For non-
+relevant concepts, none of the metrics found any concept neu-
+rons. For example, for the concept of EmptyTrain, we iden-
+tiﬁed 13 concept neurons based on the Spearman rank-order
+correlation and 20 based on the linear classiﬁer’s accuracy. In
+Section 2.2, we explore the importance of the selected con-
+cept neurons for the overall performance of our method.
+Regarding the amount of selected concept neurons, while
+these are dependent on the speciﬁc threshold value, it should
+be noted that MA contains about 2 × 106 neurons. Thus,
+as one might expect the amount of selected concept neurons
+is minuscule (about 0.001%) in comparison with the total
+amount of neurons in a model. Interestingly, we found all
+selected neurons to be in the dense part of the model, with
+the more abstract and complex concepts being focused on the
+later dense layers of the model.
+These results seem to conﬁrm our hypothesis, indicating
+that it is possible to identify neurons in a neural network
+model whose activations are highly correlated with human-
+deﬁned concepts, as long as those concepts are relevant for
+the task being performed by the model.
+2.2 Manipulating a Neural Networks’ Perception
+We now proceed to test our main hypothesis: that it is pos-
+sible to manipulate a neural network’s perception regarding
+speciﬁc human-deﬁned concepts by manipulating the activa-
+tions of the concept cells for those concepts.
+We test this hypothesis by considering whether the output
+of a model, for a given sample, that ought to change had
+a given concept been identiﬁed, indeed changes when that
+concept is injected. For instance, if we feed an image of a
+train having a passenger car and no reinforced cars to MA,
+which was trained to identify TypeA trains, we would expect
+it to output that this is not a TypeA train. However, if we
+identify the concept neurons for ∃has.ReinforcedCar – hav-
+ing a reinforced car – and modify their outputs to indicate
+the presence of a reinforced car, i.e., we inject the concept
+Spearman Accuracy Intersection
+EmptyTrain 98.9% 99.1% 99.6%
+∃has.PassengerCar 90.7% 93.0% 92.9%
+∃has.ReinforcedCar 97.9% 98.3% 98.2%
+WarTrain 66.6% 65.7% 99.0%
+Figure 5: Correctly classiﬁed samples by sensitivity metric.
+∃has.ReinforcedCar, we expect the model to change its out-
+put to identifying a TypeA train.
+To test our hypothesis in the setting of the XTRAINS
+dataset, we subsample the dataset into four different 1000
+sample sets, for each of the four relevant concepts considered
+in Section 2.1, according to the following criteria:
+• S1 - contains ¬TypeA samples where the presence of
+that concept should change MA’s output.
+• S2 - contains ¬TypeA samples where the presence of
+that concept should not change MA’s output.
+• S3 - contains TypeA samples where the absence of that
+concept should change MA’s output.
+• S4 - contains TypeA samples where the absence of that
+concept should not change MA’s output.
+To determine whether the output of MA should change, we
+reason with the ontology provided with the dataset.
+As the ﬁrst step in our method is to compute a neurons’
+sensitivity, we compare the results obtained by the three met-
+rics described in Section 2.1 when applying our method to
+each of the four described sets. Figure 5, shows the average
+number of samples where the MA’s output behaved as ex-
+pected, when computing the concept neurons’ activation val-
+ues cM i as the median value of the neurons’ activations for
+both PC and NC, with |PC| = |NC| = 1000. These results
+seem to indicate that it is possible to manipulate a neural net-
+works’ perception regarding different concepts, by modify-
+ing the activations of speciﬁc neurons which seem to identify
+those concepts. This is evidenced by the high percentage of
+samples where the models’ output changed as expected. Fur-
+thermore, these results also indicate that the sensitivity metric
+based on the intersection of the probability density functions
+of a neuron for positive and negative samples seems to pro-
+vide more consistent and better results on average. For this
+reason, all remaining experiments use this metric to compute
+the sensitivity of a neuron with regards to a concept (sC).
+Regarding the method to compute the neurons’ activations,
+cM i , besides using the median value of the neurons’ activa-
+tions as in the previous experiments, we considered two al-
+ternatives: computing the mode of the neurons’ activations,
+and computing the values through the method described in
+[Tucker et al., 2021]. Figure 6 shows the average results ob-
+tained by each method. Using the median value achieved the
+best results, having the highest number of correctly classiﬁed
+samples among the three considered metrics for all concepts.
+We attribute the inferior results obtained by the method in
+[Tucker et al., 2021] to the fact that the information of each
+concept neuron is quite redundant, and thus the probe used in
+the method learns to perform its task from just a small subset
+of those neurons, which might lead to most neurons having
+Median Mode [Tucker et al., 2021]
+EmptyTrain 99.6% 99.5% 72.4%
+∃has.PassengerCar 92.9% 92.8% 86.5%
+∃has.ReinforcedCar 98.2% 97.7% 73.9%
+WarTrain 99.0% 98.6% 65.3%
+Figure 6: Correctly classiﬁed samples by method to compute neuron
+activation.
+S1 S2 S3 S4
+EmptyTrain 99.7% - 99.5% 99.5%
+∃has.PassengerCar 99.9% 98.6% 98.7% 74.5%
+∃has.ReinforcedCar 99.2% 98.5% 96.2% 99.1%
+WarTrain 98.4% - 100.0% 98.7%
+Figure 7: Percentage of correctly classiﬁed samples in each set.
+their activations unchanged. In all remaining experiments,
+we compute cM i as the median activation value of a neuron.
+Figure 7 shows the percentage of samples where injecting
+a concept resulted in the expected MA output for each of the
+sets described above. Overall the results seem to be quite pos-
+itive, indicating that typically the model outputs the expected
+result given the concept being injected. The result of injecting
+¬∃has.PassengerCar in set S4 seems to be somewhat inferior
+to the remaining results, which we believe to be an indication
+of some spurious correlation learned by MA.
+The high percentage of samples where the injection of a
+given sample leads to the expected change in the model’s out-
+put constitutes strong evidence that it is possible to modify
+the perception of a neural network regarding speciﬁc human-
+deﬁned concepts, by manipulating the activations of the neu-
+rons responsible for the identiﬁcation of those concepts.
+2.3 Importance of Selected Neurons
+The ﬁrst two steps in the proposed method have the goal of
+identifying which neurons in a model act as concept cells for a
+given concept of interest. These neurons are then used to ma-
+nipulate a neural networks’ perception regarding that concept.
+Thus, one might wonder about how important the speciﬁc set
+of selected concept neurons is to the overall performance of
+the method. This Section addresses the effects of varying the
+threshold value of function sC.
+In order to understand how dependent the methods’ per-
+formance is on the amount of concept neurons, we measure,
+for each concept, the ratio of samples where the output of the
+model is consistent with the manipulation performed. Figure
+8, shows the average result obtained for all sets described in
+Section 2.2 for each amount of considered concept neurons.
+Our results indicate that if function sC is either too restric-
+tive, excluding many neurons which act as concept cells, then
+the few considered ones might be unable to affect the model
+and consistently produce the desired effects in the model –
+this is shown by the signiﬁcant increase in performance as
+more concept neurons are initially added. However, if func-
+tion sC too tolerant and starts to include neurons that are
+not effectively concept cells for a given concept performance
+starts to degrade – as shown by the sharp decrease in perfor-
+mance for higher number of considered concept neurons.
+As expected, the performance of the proposed method is
+heavily dictated by the set of selected concept neurons. These
+0 5 10 15 20 25 30
+# Concept Neurons
+0.4
+0.6
+0.8
+1.0
+Correct EmptyTrain
+∃has.PassengerCar
+∃has.ReinforcedCar
+WarTrain
+Figure 8: Correct samples by amount of selected concept neurons.
+10 20 40 80 160 320 800
+# Samples
+0.6
+0.7
+0.8
+0.9
+1.0
+Correct
+EmptyTrain
+∃has.PassengerCar
+∃has.ReinforcedCar
+WarTrain
+Figure 9: Correct samples by amount of available labeled data.
+results shows how important it is to adjust the threshold value
+of function sC for each concept of interest, which might be
+done using a simple grid search with cross-validation.
+2.4 Counterfactual’s Cost
+The results so far suggest that it is possible to manipulate a
+neural network’s perception of speciﬁc human-deﬁned con-
+cepts by modifying the activation of neurons which seem to
+be identifying those concepts. However, they have assumed
+that there exists plenty of labeled data available, using a total
+of 2000 samples to compute neurons’ sensitivity values and
+the activation values to be injected for each concept. In this
+section, we assess whether the proposed method is practical
+when taking into account the amount of necessary data.
+To assess the cost of applying this method, and how the
+amount of available labeled data impacts our capacity to prop-
+erly modify a networks’ perception, we compare the average
+results obtained in the 4 sample sets deﬁned in Section 2.2, for
+each injected concept, when using different amounts of avail-
+able data. We keep the amount of samples used to validate the
+threshold value of sC unchanged throughout this comparison,
+using 100 samples as validation.
+Figure 9, shows the average ratio of correctly classiﬁed
+samples after injection of a given concept, for each consid-
+ered concept. It is observable that even with as few as 40
+labeled samples – 20 samples where the concept is present
+and 20 where it is absent – it is possible to manipulate the
+neural networks perception for each considered concept with
+a high degree of success.
+The method’s performance starts to signiﬁcantly drop
+when the amount of labeled data is insufﬁcient to be able
+to properly identify the concept neurons for a given concept.
+This seems to indicate that as long as there is enough labeled
+data to identify which neurons in a model are sensitive to the
+concepts we want to inject, we should be able to manipulate
+a neural network’s perception with regards to that concept.
+3 Interpreting Neural Networks
+So far, we described a method to generate counterfactuals for
+a neural network model by modifying the activations of neu-
+rons which act as concept cells for human-deﬁned concepts.
+Through this method, it is possible to understand how differ-
+ent concepts inﬂuence the output of a model. What if one
+wants to be able to understand how a model relates different
+concepts which are not represented in the model’s output?
+For example, one might be interested in understanding
+whether MA has learned that EmptyTrains do not have any
+passenger cars, and that if ∃has.PassengerCar then that train
+is not an EmptyTrain. Although both of these concepts are
+not represented in MA’s output they are both relevant for its
+task and one might be interested in assuring that the model is
+capable of understanding the relationship between both.
+In order to understand whether a given concept which is
+not represented in the output of a model is being identiﬁed
+by it, we make use of mapping networks [de Sousa Ribeiro
+and Leite, 2021]. These are small neural networks trained to
+identify in the activations of a neural network model whether
+a given human-deﬁned concept was identiﬁed.
+To verify whether MA has learned the described relations
+between both concepts, we train two mapping networks for
+the concepts of EmptyTrain and ∃has.PassengerCar – both
+achieving an accuracy of more than 99% on a 1000 bal-
+anced test set. To test whether MA has learned that empty
+trains do not have any passenger cars, we inject the con-
+cept EmptyTrain on 1000 samples of trains with passenger
+cars. Through the mapping network for ∃has.PassengerCar,
+we verify that in 95.6% of the samples, after injection, the
+concept ∃has.PassengerCar goes from being present to being
+absent. This is strong indication that this model has learned
+that empty trains do not have passenger cars.
+Similarly, we test whether MA has learned that if a train
+has a passenger car, then it is not an empty train. We inject the
+concept ∃has.PassengerCar on 1000 samples of empty trains,
+and observe that in only 2% of them the concept EmptyTrain
+turns absent. This indicates that MA has not learned that if a
+train has a passenger car, it is not an empty train.
+This example illustrates a possible application of our
+method, namely to investigate whether certain relations be-
+tween user-deﬁned concepts are encoded in the model. But
+more importantly, the model seems to naturally integrate the
+injected information, impacting the related concepts, as if the
+injected concept was truly being perceived by the model.
+4 Correcting a Neural Network’s
+Misunderstandings
+When a neural network model provides an incorrect result, it
+is difﬁcult to interpret the cause of the error. It might often
+be because the model was unable to correctly perceive part of
+what is represented in its input, in which case the proposed
+method might be used to “correct” a model’s wrong results.
+To test our hypothesis, we select all XTRAINS sam-
+ples where MA provides an incorrect result. We train a
+mapping networks for the concepts ∃has.ReinforcedCar and
+∃has.PassengerCar – with an accuracy of more than 99% on
+a 1000 balanced test set – and use them to identify whether
+Figure 10: Images of ‘Rhodesian ridgeback dog face’.
+MA provided a wrong result because either of these concepts
+were not perceived by the model when they should have.
+We select all samples where MA provides a false nega-
+tive result, indicating that a sample input was not of TypeA
+when it was. From these samples, we observe that in those
+where the concept of ∃has.ReinforcedCar was not identiﬁed,
+but present in the input, injecting ∃has.ReinforcedCar led to
+the output being corrected in 96.1% of the samples. Similarly,
+when considering the samples where ∃has.PassengerCar was
+not identiﬁed, but present in the input, injecting it led to the
+output being corrected in 98.7% of the samples.
+These results provide evidence that our method is applica-
+ble even when a model provides incorrect results, allowing
+one to test whether different concepts might be the responsi-
+ble for the provided result. This enables users to further un-
+derstand why their models achieved an incorrect output, and
+identify potential ﬂaws in the model or in its training.
+5 Validation with Real World Data
+So far, we have only considered a synthetic dataset. We now
+consider whether we can replicate similar results with real
+data. To perform this validation, we consider the setting of
+the ImageNet dataset [Russakovsky et al., 2015], and exam-
+ine the pre-trained MobileNetV2 model from [Sandler et al.,
+2018].
+The proposed method is based on the assumption that by
+identifying which neurons in a model are responsible for
+identifying a given human-deﬁned concept, we are able to
+modify the model’s perception of that concept by modifying
+those neuron’s activations. Thus, we focus our validation on
+whether we can identify the neurons responsible for a given
+human-deﬁned concept, and whether we are able to modify a
+model’s outputs by injecting that concept.
+In order to test our method in this setting, we selected a ran-
+dom output class: ‘Rhodesian ridgeback’, which is a speciﬁc
+dog’s breed, and deﬁne the concept of ‘Rhodesian ridgeback
+dog face’ by selecting a set of 98 images from ImagenetNet
+where a Rhodesian ridgeback dog is observable and its face is
+centered and completely visible, as illustrated in the samples
+shown in Figure 10. We select this concept based on the as-
+sumption that it is a useful concept for the model to classify
+images of Rhodesian ridgeback dogs.
+To test whether by injecting this concept we were able to
+modify the model’s perception, we used all 329 samples –
+from training and validation sets – where the model outputs a
+false negative for the Rhodesian ridgeback class considering
+its top-1 result. The injection of the concept of ‘Rhodesian
+ridgeback dog face’ led 48% of these samples to output the
+class of Rhodesian ridgeback. If we consider the 38 samples
+where the model outputs a false negative considering its top-5
+Figure 11: Images of censored ‘Rhodesian ridgeback dog face’.
+Not Censored Censored Censored + Injection
+Top-1 70% 36% 64%
+Top-5 100% 64% 88%
+Figure 12: Model accuracy regarding ‘Rhodesian ridgeback’ class.
+outputs, we were able to modify the model’s output in 71.1%
+to Rhodesian ridgeback class.
+Since the concept of ‘Rhodesian ridgeback dog face’ is not
+sufﬁcient by itself to lead the model to output the class of
+‘Rhodesian ridgeback’, these results constitute evidence that
+it is being used by the model, and that by manipulating its
+concept neurons we are able to modify the model’s output.
+We further test the assumptions that the concept of ‘Rhode-
+sian ridgeback dog face’ is important for the model to be able
+to recognize that breed, and that we are able to generate coun-
+terfactuals by injecting that concept, by ﬁrst censoring every
+‘Rhodesian ridgeback dog face’ in ImageNet’s validation set,
+as shown in Figure 11. We then measure the accuracy of the
+model before censoring the dog’s faces, after censoring them,
+and after injecting the concept of ‘Rhodesian ridgeback dog
+face’ on the censored ones. The results, shown in Figure 12,
+indicate that censoring the dog’s face leads to a signiﬁcant
+drop in accuracy, which seems to be evidence of its impor-
+tance for the model. Then, when the concept is injected even
+after the faces are censored, we observe a big increase in ac-
+curacy, indicating that the injected concept was successful in
+providing some of the information removed by the censoring
+and helping the model provide the correct classiﬁcation.
+These results show us that even in a setting with real data, a
+moderately sized model (≈ 7×106 neurons), and few labeled
+data, it is possible to identify which neurons in a model act
+as concept cells for a given concept and, more importantly,
+manipulate the neural network’s perception of that concept
+by manipulating the activations of those neurons.
+6 Related Work
+The last few years has seen an increase in the develop-
+ment of methods for interpreting artiﬁcial neural networks,
+with proxy-based methods being one of the most popular ap-
+proaches (c.f., [Gilpin et al., 2018]). These methods aim to
+substitute the model being explained for one that is inher-
+ently interpretable and which exhibits similar behavior. In
+contrast, our approach to generate counterfactual scenarios
+does not require changing or substituting the original model,
+which might not always be feasible.
+Another popular approach is that of saliency and attribution
+methods (c.f., [Li et al., 2021]), where a model’s behavior
+is explained by attributing a contribution value to each input
+feature representing its contribution to a given prediction. Al-
+though these methods might provide some insights into which
+features contributed most for a given prediction, they do not
+provide clariﬁcation regarding why those contributions jus-
+tify the output, leaving the burden of understanding how those
+contributions are related with the speciﬁc output to the user.
+Some counterfactual-based methods (c.f., [Guidotti,
+2022]) suffer from similar issues, providing a counterfactual
+sample but lacking clariﬁcation of why that sample leads to
+a different result. We believe that counterfactual methods
+would beneﬁt from abstracting away from only generating
+speciﬁc counterfactual samples, to describing in a human-
+understandable way why those counterfactuals lead to some
+other particular output based on how they affect the model.
+Recently, neuro-symbolic approaches have aimed at un-
+derstanding whether models are sensitive to speciﬁc human-
+deﬁned concepts [Kim et al., 2018], and how we can lever-
+age the representations of those concepts in a model to pro-
+vide explanations for its outputs [de Sousa Ribeiro and Leite,
+2021], as well as how to produce human-understandable the-
+ories representing the classiﬁcation process of a model [Fer-
+reira et al., 2022]. In this paper, we link both approaches
+through a method that focuses on what a model is perceiving
+and enables the generation of counterfactuals via manipula-
+tion of what is being perceived wrt. human-deﬁned concepts.
+7 Conclusions
+In this paper, we proposed a method to generate counterfactu-
+als regarding what a neural network model is perceiving about
+human-deﬁned concepts, enabling users to inquire the model,
+and understand how its outputs are dependent on those con-
+cepts. To this end, we explored how to identify which neurons
+in a model are sensitive to a given concept, and how to lever-
+age such neurons to manipulate a model into perceiving that
+concept. Through experimental evaluation, we show that it is
+possible manipulate a neural network’s perception regarding
+different concepts, requiring few labeled data to do so, and
+without needing to change or retrain the original model.
+We provide a formalization of the proposed method, and
+illustrate how it can be applied to generate counterfactuals,
+but also how to use the it to better understand how different
+concepts are related within a model, and how to inspect and
+correct a model’s misclassiﬁcations.
+We conclude that for concepts that are related to the task
+of a neural network, it is often the case that there exist a few
+speciﬁc neurons which encode that concept and are respon-
+sible for its identiﬁcation within the model. Modifying the
+activations of these neurons, similarly to stimulating concept
+cells in the human brain, allows one to trick the model that
+it is perceiving that concept. This simple method seems ef-
+fective in allowing sophisticated manipulations of high-level
+abstract concepts, enabling users to explore, with little effort,
+how the model would respond in different scenarios.
+In the future, we are interested in exploring how to leverage
+this method to search for learned biases, and identify missing
+or undesired associations between concepts.
+Acknowledgments
+The authors would like to acknowledge the support provided
+by FCT through PhD grant (UI/BD/151266/2021) and strate-
+gic project NOVA LINCS (UIDB/04516/2020).
+References
+[Abiodun et al., 2018] Oludare Isaac Abiodun, Aman Jan-
+tan, Abiodun Esther Omolara, Kemi Victoria Dada,
+Nachaat AbdElatif Mohamed, and Humaira Arshad. State-
+of-the-art in artiﬁcial neural network applications: A sur-
+vey. Heliyon, 4(11):e00938, 2018.
+[Adebayo et al., 2020] Julius Adebayo, Michael Muelly,
+Ilaria Liccardi, and Been Kim. Debugging Tests for Model
+Explanations. In Hugo Larochelle, Marc’Aurelio Ran-
+zato, Raia Hadsell, Maria-Florina Balcan, and Hsuan-Tien
+Lin, editors, Advances in Neural Information Processing
+Systems 33: Annual Conference on Neural Information
+Processing Systems 2020, NeurIPS 2020, December 6-12,
+2020, virtual, 2020.
+[Chu et al., 2020] Eric Chu, Deb Roy, and Jacob Andreas.
+Are Visual Explanations Useful? A Case Study in Model-
+in-the-Loop Prediction. CoRR, abs/2007.12248, 2020.
+[de Sousa Ribeiro and Leite, 2021] Manuel
+de Sousa Ribeiro and Jo˜ao Leite. Aligning Artiﬁcial
+Neural Networks and Ontologies towards Explainable AI.
+In Procs. of AAAI’21, pages 4932–4940. AAAI Press,
+2021.
+[de Sousa Ribeiro et al., 2020] Manuel de Sousa Ribeiro,
+Ludwig Krippahl, and Jo˜ao Leite. Explainable Abstract
+Trains Dataset. CoRR, abs/2012.12115, 2020.
+[Ferreira et al., 2022] Jo˜ao Ferreira, Manuel
+de Sousa Ribeiro, Ricardo Gonc¸alves, and Jo˜ao Leite.
+Looking Inside the Black-Box: Logic-based Explanations
+for Neural Networks. In Gabriele Kern-Isberner, Gerhard
+Lakemeyer, and Thomas Meyer, editors, Proceedings
+of the 19th International Conference on Principles of
+Knowledge Representation and Reasoning, KR 2022,
+Haifa, Israel. July 31 - August 5, 2022, 2022.
+[Gastaldi et al., 2022] Chiara Gastaldi, Tilo Schwalger,
+Emanuela De Falco, Rodrigo Quian Quiroga, and Wulfram
+Gerstner. When shared concept cells support associations:
+Theory of overlapping memory engrams. PLOS Compu-
+tational Biology, 17(12):1–44, 12 2022.
+[Ghoddusi et al., 2019] Hamed Ghoddusi, Germ´an G.
+Creamer, and Nima Raﬁzadeh. Machine learning in
+energy economics and ﬁnance: A review. Energy
+Economics, 81:709–727, 2019.
+[Gilpin et al., 2018] Leilani H. Gilpin, David Bau, Ben Z.
+Yuan, Ayesha Bajwa, Michael A. Specter, and Lalana Ka-
+gal. Explaining Explanations: An Overview of Inter-
+pretability of Machine Learning. In Francesco Bonchi,
+Foster J. Provost, Tina Eliassi-Rad, Wei Wang, Ciro Cat-
+tuto, and Rayid Ghani, editors, 5th IEEE International
+Conference on Data Science and Advanced Analytics,
+DSAA 2018, Turin, Italy, October 1-3, 2018, pages 80–89.
+IEEE, 2018.
+[Goh et al., 2021] Gabriel Goh, Nick Cammarata, Chelsea
+Voss, Shan Carter, Michael Petrov, Ludwig Schubert,
+Alec Radford, and Chris Olah. Multimodal Neu-
+rons in Artiﬁcial Neural Networks. Distill, 2021.
+https://distill.pub/2021/multimodal-neurons.
+[Guidotti, 2022] Riccardo Guidotti. Counterfactual explana-
+tions and how to ﬁnd them: literature review and bench-
+marking. Data Mining and Knowledge Discovery, April
+2022.
+[Hitzler et al., 2020] Pascal Hitzler, Federico Bianchi,
+Monireh Ebrahimi, and Md. Kamruzzaman Sarker.
+Neural-symbolic Integration and the Semantic Web.
+Semantic Web, 11(1):3–11, 2020.
+[Hvilshøj et al., 2021] Frederik Hvilshøj, Alexandros Iosi-
+ﬁdis, and Ira Assent. ECINN: Efﬁcient Counterfactuals
+from Invertible Neural Networks. In 32nd British Machine
+Vision Conference 2021, BMVC 2021, Online, November
+22-25, 2021, page 43. BMVA Press, 2021.
+[Khan et al., 2020] Asifullah Khan, Anabia Sohail, Umme
+Zahoora, and Aqsa Saeed Qureshi. A survey of the re-
+cent architectures of deep convolutional neural networks.
+Artif. Intell. Rev., 53(8):5455–5516, 2020.
+[Kim et al., 2018] Been Kim, Martin Wattenberg, Justin
+Gilmer, Carrie J. Cai, James Wexler, Fernanda B. Vi´egas,
+and Rory Sayres. Interpretability Beyond Feature Attribu-
+tion: Quantitative Testing with Concept Activation Vectors
+(TCAV). In Jennifer G. Dy and Andreas Krause, editors,
+Proceedings of the 35th International Conference on Ma-
+chine Learning, ICML 2018, Stockholmsm¨assan, Stock-
+holm, Sweden, July 10-15, 2018, volume 80 of Proceed-
+ings of Machine Learning Research, pages 2673–2682.
+PMLR, 2018.
+[Li et al., 2021] Xiao-Hui Li, Yuhan Shi, Haoyang Li, Wei
+Bai, Caleb Chen Cao, and Lei Chen. An Experimental
+Study of Quantitative Evaluations on Saliency Methods.
+In Feida Zhu, Beng Chin Ooi, and Chunyan Miao, editors,
+KDD ’21: The 27th ACM SIGKDD Conference on Knowl-
+edge Discovery and Data Mining, Virtual Event, Singa-
+pore, August 14-18, 2021, pages 3200–3208. ACM, 2021.
+[Miller, 2019] Tim Miller. Explanation in Artiﬁcial Intelli-
+gence: Insights from the Social Sciences. Artif. Intell.,
+267:1–38, 2019.
+[Okuyama, 2018] Teruhiro Okuyama. Social memory en-
+gram in the hippocampus. Neuroscience Research,
+129:17–23, 2018. Achievements of Japan neuroscience
+award winners.
+[Quiroga et al., 2005] R Quian Quiroga, Leila Reddy,
+Gabriel Kreiman, Christof Koch, and Itzhak Fried. Invari-
+ant visual representation by single neurons in the human
+brain. Nature, 435(7045):1102–1107, 2005.
+[Quiroga, 2012] Rodrigo Quian Quiroga. Concept cells: the
+building blocks of declarative memory functions. Nature
+Reviews Neuroscience, 13(8):587–597, 2012.
+[Reddy and Thorpe, 2014] Leila Reddy and Simon J.
+Thorpe. Concept Cells through Associative Learning of
+High-Level Representations. Neuron, 84(2):248–251,
+2014.
+[Russakovsky et al., 2015] Olga Russakovsky, Jia Deng,
+Hao Su, Jonathan Krause, Sanjeev Satheesh, Sean Ma,
+Zhiheng Huang, Andrej Karpathy, Aditya Khosla, Michael
+Bernstein, Alexander C. Berg, and Li Fei-Fei. Ima-
+geNet Large Scale Visual Recognition Challenge. Inter-
+national Journal of Computer Vision (IJCV), 115(3):211–
+252, 2015.
+[Sandler et al., 2018] Mark Sandler, Andrew G. Howard,
+Menglong Zhu, Andrey Zhmoginov, and Liang-Chieh
+Chen. MobileNetV2: Inverted Residuals and Linear Bot-
+tlenecks. In 2018 IEEE Conference on Computer Vision
+and Pattern Recognition, CVPR 2018, Salt Lake City, UT,
+USA, June 18-22, 2018, pages 4510–4520. Computer Vi-
+sion Foundation / IEEE Computer Society, 2018.
+[Shahid et al., 2019] Nida Shahid, Tim Rappon, and Whit-
+ney Berta. Applications of artiﬁcial neural networks in
+health care organizational decision-making: A scoping re-
+view. PLOS ONE, 14(2):1–22, 02 2019.
+[Shen and Huang, 2020] Hua Shen and Ting-Hao (Kenneth)
+Huang. How Useful Are the Machine-Generated Interpre-
+tations to General Users? A Human Evaluation on Guess-
+ing the Incorrectly Predicted Labels. In Lora Aroyo and
+Elena Simperl, editors, Proceedings of the Eighth AAAI
+Conference on Human Computation and Crowdsourcing,
+HCOMP 2020, Hilversum, The Netherlands (virtual), Oc-
+tober 25-29, 2020, pages 168–172. AAAI Press, 2020.
+[Stepin et al., 2021] Ilia Stepin, Jos´e Maria Alonso, Alejan-
+dro Catal´a, and Martin Pereira-Fari˜na. A Survey of Con-
+trastive and Counterfactual Explanation Generation Meth-
+ods for Explainable Artiﬁcial Intelligence. IEEE Access,
+9:11974–12001, 2021.
+[Tucker et al., 2021] Mycal Tucker, Peng Qian, and Roger
+Levy. What if This Modiﬁed That? Syntactic Inter-
+ventions with Counterfactual Embeddings. In Chengqing
+Zong, Fei Xia, Wenjie Li, and Roberto Navigli, editors,
+Findings of the Association for Computational Linguistics:
+ACL/IJCNLP 2021, Online Event, August 1-6, 2021, vol-
+ume ACL/IJCNLP 2021 of Findings of ACL, pages 862–
+875. Association for Computational Linguistics, 2021.
+[Yang et al., 2021] Fan Yang, Ninghao Liu, Mengnan Du,
+and Xia Hu. Generative Counterfactuals for Neural Net-
+works via Attribute-Informed Perturbation. SIGKDD Ex-
+plor., 23(1):59–68, 2021.

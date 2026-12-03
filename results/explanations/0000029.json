@@ -1,0 +1,50 @@
+{
+ "image": "/Users/markpaul/Desktop/Research/reproduce_ribeiro_leite_2021/data/sample50k/images/0000029.png",
+ "networks": {
+  "NNB": {
+   "output": "TypeB",
+   "positive": true,
+   "prob": 1.0,
+   "concepts": {
+    "FreightWagon": {
+     "prob": 1.0,
+     "detected": true,
+     "mapping_net": "rep0_mlp (test acc 0.969)",
+     "dataset_label": "1"
+    },
+    "PassengerTrain": {
+     "prob": 0.001,
+     "detected": false,
+     "mapping_net": "rep6_mlp (test acc 0.938)",
+     "dataset_label": "0"
+    },
+    "LongTrain": {
+     "prob": 1.0,
+     "detected": true,
+     "mapping_net": "rep14_mlp (test acc 0.980)",
+     "dataset_label": "1"
+    },
+    "FreightTrain": {
+     "prob": 1.0,
+     "detected": true,
+     "mapping_net": "rep17_single (test acc 0.945)",
+     "dataset_label": "1"
+    }
+   },
+   "abox": [
+    "∃has.FreightWagon(i)",
+    "¬PassengerTrain(i)",
+    "LongTrain(i)",
+    "FreightTrain(i)"
+   ],
+   "target": "TypeB",
+   "justification": [
+    "TypeB ≡ PassengerTrain ⊔ LongFreightTrain",
+    "LongFreightTrain ≡ LongTrain ⊓ FreightTrain",
+    "LongTrain(i)",
+    "FreightTrain(i)"
+   ],
+   "reasoner_calls": 29
+  }
+ }
+}

@@ -1,0 +1,23 @@
+images available: 50000
+NNA: probe accuracy scaled=0.9960 raw=0.9060 -> using [0,1]
+  NNA: 10000/50000
+  NNA: 20000/50000
+  NNA: 30000/50000
+  NNA: 40000/50000
+  NNA: 50000/50000
+{'network': 'NNA', 'label': 'TypeA', 'model_file': 'Type_A_0.9935_t20000_v5000.hdf5', 'paper_test_acc': 0.9935, 'acc_all_50k': 0.9929, 'acc_balanced_10k': 0.9921, 'n_features': 2160, 'minutes': 5.0}
+NNB: probe accuracy scaled=0.9870 raw=0.9680 -> using [0,1]
+  NNB: 10000/50000
+  NNB: 20000/50000
+  NNB: 30000/50000
+  NNB: 40000/50000
+  NNB: 50000/50000
+{'network': 'NNB', 'label': 'TypeB', 'model_file': 'Type_B_0.9860_t20000_v5000.hdf5', 'paper_test_acc': 0.986, 'acc_all_50k': 0.9749, 'acc_balanced_10k': 0.9743, 'n_features': 2144, 'minutes': 4.7}
+NNC: probe accuracy scaled=0.9920 raw=0.9450 -> using [0,1]
+  NNC: 10000/50000
+  NNC: 20000/50000
+  NNC: 30000/50000
+  NNC: 40000/50000
+  NNC: 50000/50000
+{'network': 'NNC', 'label': 'TypeC', 'model_file': 'Type_C_0.9875_t20000_v5000.hdf5', 'paper_test_acc': 0.9875, 'acc_all_50k': 0.985, 'acc_balanced_10k': 0.9878, 'n_features': 2288, 'minutes': 5.2}
+stage 1 done

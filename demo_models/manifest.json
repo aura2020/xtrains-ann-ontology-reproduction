@@ -1,0 +1,116 @@
+{
+ "description": "Best-validation mapping network per (network, concept) from Stage 2 (results/stage2_fig3_mapping_accuracy.csv). Inputs: standardised activations = (Flatten + dense-head BatchNorm outputs - mean)/std.",
+ "networks": {
+  "NNA": {
+   "main_model": "Type_A_0.9935_t20000_v5000.hdf5",
+   "concepts": {
+    "FreightWagon": {
+     "file": "NNA/FreightWagon.keras",
+     "source": "results/mapping_networks/NNA/FreightWagon/rep10_mlp.keras",
+     "arch": "mlp",
+     "rep": 10,
+     "val_acc": 0.97,
+     "test_acc": 0.947
+    },
+    "WarTrain": {
+     "file": "NNA/WarTrain.keras",
+     "source": "results/mapping_networks/NNA/WarTrain/rep2_mlp.keras",
+     "arch": "mlp",
+     "rep": 2,
+     "val_acc": 1.0,
+     "test_acc": 0.996
+    },
+    "EmptyTrain": {
+     "file": "NNA/EmptyTrain.keras",
+     "source": "results/mapping_networks/NNA/EmptyTrain/rep4_mlp.keras",
+     "arch": "mlp",
+     "rep": 4,
+     "val_acc": 1.0,
+     "test_acc": 0.997
+    },
+    "ReinforcedCar": {
+     "file": "NNA/ReinforcedCar.keras",
+     "source": "results/mapping_networks/NNA/ReinforcedCar/rep0_mlp.keras",
+     "arch": "mlp",
+     "rep": 0,
+     "val_acc": 1.0,
+     "test_acc": 0.992
+    }
+   }
+  },
+  "NNB": {
+   "main_model": "Type_B_0.9860_t20000_v5000.hdf5",
+   "concepts": {
+    "FreightWagon": {
+     "file": "NNB/FreightWagon.keras",
+     "source": "results/mapping_networks/NNB/FreightWagon/rep0_mlp.keras",
+     "arch": "mlp",
+     "rep": 0,
+     "val_acc": 0.99,
+     "test_acc": 0.969
+    },
+    "PassengerTrain": {
+     "file": "NNB/PassengerTrain.keras",
+     "source": "results/mapping_networks/NNB/PassengerTrain/rep6_mlp.keras",
+     "arch": "mlp",
+     "rep": 6,
+     "val_acc": 0.98,
+     "test_acc": 0.938
+    },
+    "LongTrain": {
+     "file": "NNB/LongTrain.keras",
+     "source": "results/mapping_networks/NNB/LongTrain/rep14_mlp.keras",
+     "arch": "mlp",
+     "rep": 14,
+     "val_acc": 0.995,
+     "test_acc": 0.98
+    },
+    "FreightTrain": {
+     "file": "NNB/FreightTrain.keras",
+     "source": "results/mapping_networks/NNB/FreightTrain/rep17_single.keras",
+     "arch": "single",
+     "rep": 17,
+     "val_acc": 0.985,
+     "test_acc": 0.945
+    }
+   }
+  },
+  "NNC": {
+   "main_model": "Type_C_0.9875_t20000_v5000.hdf5",
+   "concepts": {
+    "FreightWagon": {
+     "file": "NNC/FreightWagon.keras",
+     "source": "results/mapping_networks/NNC/FreightWagon/rep10_mlp.keras",
+     "arch": "mlp",
+     "rep": 10,
+     "val_acc": 0.985,
+     "test_acc": 0.952
+    },
+    "RuralTrain": {
+     "file": "NNC/RuralTrain.keras",
+     "source": "results/mapping_networks/NNC/RuralTrain/rep18_mlp.keras",
+     "arch": "mlp",
+     "rep": 18,
+     "val_acc": 1.0,
+     "test_acc": 0.99
+    },
+    "MixedTrain": {
+     "file": "NNC/MixedTrain.keras",
+     "source": "results/mapping_networks/NNC/MixedTrain/rep4_mlp.keras",
+     "arch": "mlp",
+     "rep": 4,
+     "val_acc": 0.985,
+     "test_acc": 0.953
+    },
+    "LongWagon": {
+     "file": "NNC/LongWagon.keras",
+     "source": "results/mapping_networks/NNC/LongWagon/rep1_mlp.keras",
+     "arch": "mlp",
+     "rep": 1,
+     "val_acc": 1.0,
+     "test_acc": 0.987
+    }
+   }
+  }
+ }
+}

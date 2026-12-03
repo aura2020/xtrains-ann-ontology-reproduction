@@ -1,0 +1,19 @@
+# environments
+.venv/
+.venv_tools/
+.venv_install.log
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# large, regenerable data (see README §10): fetched by scripts/01, rebuilt by scripts/02 and 03
+data/*.zip
+data/xtrains_v1.1_subset/
+data/sample50k/images/
+data/sample50k/fetch.log
+data/sample50k/nohup.out
+results/activations_*.npy
+results/predictions_*.npy
+results/mapping_networks/
+# tool scratch
+tool-results/
+.DS_Store

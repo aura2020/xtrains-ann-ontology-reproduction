@@ -1,0 +1,89 @@
+# XTRAINS ontology, transcribed into OWL 2 Functional Syntax from
+# Figure 6 (Appendix A) of de Sousa Ribeiro, Krippahl & Leite (2020),
+# "Explainable Abstract Trains Dataset", arXiv:2012.12115, and Figure 2 of
+# de Sousa Ribeiro & Leite (2021), AAAI-21.
+#
+# NOTE: the authors did not publish an OWL file; this is a transcription made on
+# 2026-12-03 for reproduction purposes. Verify against the paper before relying on it.
+# Open with Protégé, the OWL API, ROBOT, or DL-Learner. Convert to RDF/XML for owlready2.
+
+Prefix(:=<http://xtrains.di.fct.unl.pt/ontology#>)
+Prefix(owl:=<http://www.w3.org/2002/07/owl#>)
+Prefix(rdf:=<http://www.w3.org/1999/02/22-rdf-syntax-ns#>)
+Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
+Prefix(xsd:=<http://www.w3.org/2001/XMLSchema#>)
+
+Ontology(<http://xtrains.di.fct.unl.pt/ontology>
+
+Declaration(ObjectProperty(:has))
+Declaration(Class(:Train))
+Declaration(Class(:Wagon))
+Declaration(Class(:Locomotive))
+Declaration(Class(:EmptyWagon))
+Declaration(Class(:PassengerCar))
+Declaration(Class(:FreightWagon))
+Declaration(Class(:ReinforcedCar))
+Declaration(Class(:LongWagon))
+Declaration(Class(:OpenRoofCar))
+Declaration(Class(:TypeA))
+Declaration(Class(:TypeB))
+Declaration(Class(:TypeC))
+Declaration(Class(:WarTrain))
+Declaration(Class(:EmptyTrain))
+Declaration(Class(:PassengerTrain))
+Declaration(Class(:LongFreightTrain))
+Declaration(Class(:LongTrain))
+Declaration(Class(:FreightTrain))
+Declaration(Class(:RuralTrain))
+Declaration(Class(:MixedTrain))
+
+# --- role "has" ---------------------------------------------------------
+# ∃has ⊑ Train            (domain)
+ObjectPropertyDomain(:has :Train)
+# ∃has⁻ ⊑ Wagon ⊔ Locomotive   (range)
+ObjectPropertyRange(:has ObjectUnionOf(:Wagon :Locomotive))
+
+# --- trains -------------------------------------------------------------
+# ∃has.(Wagon ⊔ Locomotive) ≡ Train
+EquivalentClasses(:Train ObjectSomeValuesFrom(:has ObjectUnionOf(:Wagon :Locomotive)))
+# Train ⊑ (≤ 4 has.Wagon)
+SubClassOf(:Train ObjectMaxCardinality(4 :has :Wagon))
+# Wagon ⊓ Locomotive ⊑ ⊥
+DisjointClasses(:Wagon :Locomotive)
+
+# --- wagons -------------------------------------------------------------
+# EmptyWagon ⊔ PassengerCar ⊔ FreightWagon ≡ Wagon
+EquivalentClasses(:Wagon ObjectUnionOf(:EmptyWagon :PassengerCar :FreightWagon))
+SubClassOf(:ReinforcedCar :Wagon)
+SubClassOf(:PassengerCar :Wagon)
+SubClassOf(:EmptyWagon :Wagon)
+SubClassOf(:LongWagon :Wagon)
+SubClassOf(:FreightWagon :Wagon)
+SubClassOf(:OpenRoofCar :Wagon)
+# EmptyWagon ⊓ PassengerCar ⊑ ⊥ ; EmptyWagon ⊓ FreightWagon ⊑ ⊥ ; PassengerCar ⊓ FreightWagon ⊑ ⊥
+DisjointClasses(:EmptyWagon :PassengerCar :FreightWagon)
+
+# --- train types (labels of the three main networks) --------------------
+EquivalentClasses(:TypeA ObjectUnionOf(:WarTrain :EmptyTrain))
+EquivalentClasses(:TypeB ObjectUnionOf(:PassengerTrain :LongFreightTrain))
+EquivalentClasses(:TypeC ObjectUnionOf(:RuralTrain :MixedTrain))
+
+# --- intermediate train concepts ----------------------------------------
+# ∃has.ReinforcedCar ⊓ ∃has.PassengerCar ⊑ WarTrain
+SubClassOf(ObjectIntersectionOf(ObjectSomeValuesFrom(:has :ReinforcedCar) ObjectSomeValuesFrom(:has :PassengerCar)) :WarTrain)
+# ∀has.(EmptyWagon ⊔ Locomotive) ⊓ ∃has.EmptyWagon ≡ EmptyTrain
+EquivalentClasses(:EmptyTrain ObjectIntersectionOf(ObjectAllValuesFrom(:has ObjectUnionOf(:EmptyWagon :Locomotive)) ObjectSomeValuesFrom(:has :EmptyWagon)))
+# ∃has.(PassengerCar ⊓ LongWagon) ⊔ (≥ 2 has.PassengerCar) ⊑ PassengerTrain
+SubClassOf(ObjectUnionOf(ObjectSomeValuesFrom(:has ObjectIntersectionOf(:PassengerCar :LongWagon)) ObjectMinCardinality(2 :has :PassengerCar)) :PassengerTrain)
+# LongTrain ⊓ FreightTrain ≡ LongFreightTrain
+EquivalentClasses(:LongFreightTrain ObjectIntersectionOf(:LongTrain :FreightTrain))
+# (≥ 2 has.LongWagon) ⊔ (≥ 3 has.Wagon) ⊑ LongTrain
+SubClassOf(ObjectUnionOf(ObjectMinCardinality(2 :has :LongWagon) ObjectMinCardinality(3 :has :Wagon)) :LongTrain)
+# (≥ 2 has.FreightWagon) ⊑ FreightTrain
+SubClassOf(ObjectMinCardinality(2 :has :FreightWagon) :FreightTrain)
+# ∃has.EmptyWagon ⊓ ∃has.(PassengerCar ⊔ FreightWagon) ⊓ ¬∃has.LongWagon ⊑ RuralTrain
+SubClassOf(ObjectIntersectionOf(ObjectSomeValuesFrom(:has :EmptyWagon) ObjectSomeValuesFrom(:has ObjectUnionOf(:PassengerCar :FreightWagon)) ObjectComplementOf(ObjectSomeValuesFrom(:has :LongWagon))) :RuralTrain)
+# ∃has.FreightWagon ⊓ ∃has.PassengerCar ⊓ ∃has.EmptyWagon ⊑ MixedTrain
+SubClassOf(ObjectIntersectionOf(ObjectSomeValuesFrom(:has :FreightWagon) ObjectSomeValuesFrom(:has :PassengerCar) ObjectSomeValuesFrom(:has :EmptyWagon)) :MixedTrain)
+
+)

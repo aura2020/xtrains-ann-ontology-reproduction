@@ -1,0 +1,22 @@
+{
+ "model": "Type_B_0.9860_t20000_v5000.hdf5",
+ "scale_to_unit": true,
+ "n_features": 2144,
+ "layout": [
+  {
+   "layer": "flatten",
+   "start": 0,
+   "end": 2048
+  },
+  {
+   "layer": "batch_normalization_6",
+   "start": 2048,
+   "end": 2112
+  },
+  {
+   "layer": "batch_normalization_7",
+   "start": 2112,
+   "end": 2144
+  }
+ ]
+}

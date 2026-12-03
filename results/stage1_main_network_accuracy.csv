@@ -1,0 +1,4 @@
+network,label,model_file,paper_test_acc,acc_all_50k,acc_balanced_10k,n_features,minutes
+NNA,TypeA,Type_A_0.9935_t20000_v5000.hdf5,0.9935,0.9929,0.9921,2160,5.0
+NNB,TypeB,Type_B_0.9860_t20000_v5000.hdf5,0.986,0.9749,0.9743,2144,4.7
+NNC,TypeC,Type_C_0.9875_t20000_v5000.hdf5,0.9875,0.985,0.9878,2288,5.2
