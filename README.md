@@ -308,4 +308,3 @@ API explanation library); ~10 s per image, so Table 2's 3 000 images would take 
 - Leite 2022 seminar slides: https://xaiseminars.doc.ic.ac.uk/materials/2022-06-09_Leite.pdf
 - KR-22 paper: https://proceedings.kr.org/2022/45/
 - arXiv 2023: https://arxiv.org/abs/2303.02655
-- NOVA thesis record (Leite's group): https://run.unl.pt/handle/10362/113651 (host refused connection today)
